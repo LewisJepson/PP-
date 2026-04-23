@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PocketPar — AI Caddy</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --primary-dark: #1e5a2d;
+    --primary-mid: #1a5c2a;
+    --primary-light: #2d7a3a;
+    --primary-bright: #388645;
+    --forest-deep: #0a2e14;
+    --app-bg: #eef6f0;
+    --card-bg: #ffffff;
+    --surface-alt: #f4f9f5;
+    --surface-mint: #f0f7f1;
+    --text-main: #1f3622;
+    --text-muted: #6b8e73;
+    --border: #e0e8e2;
+    --danger: #e53935;
+    --warning: #f39c12;
+    --font-display: 'Oswald', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --radius-xl: 20px;
+    --radius-lg: 16px;
+    --radius-md: 14px;
+    --radius-sm: 12px;
+    --radius-xs: 10px;
+    --radius-pill: 50px;
+    --shadow-card: 0 2px 12px rgba(20,50,25,0.06);
+    --shadow-btn: 0 4px 14px rgba(30,90,45,0.3);
+  }
+  html, body { height: 100%; background: #111; font-family: var(--font-body); }
+  #root { height: 100%; display: flex; justify-content: center; align-items: flex-start; }
+  button { cursor: pointer; font-family: inherit; }
+  input, select { font-family: inherit; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+/* ============================================================
+   PocketPar — AI Caddy App
+   Single-file build — editable in VS Code
+   ============================================================ */
+
+const { useState, useEffect } = React;
+
+// ── Icons (embedded as base64) ────────────────────────────
+const ICONS = {
+  feed:    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAACXBIWXMAAAsTAAALEwEAmpwYAAAAdElEQVR4nO2USQqAMAwAC0k/5XK3+NcuX6q+IjkoFbypdEHoIQO5lQx0IEoJJbCHlRzu5PVRN7ixBfMqSA/ql+tbEj8Ercv1NZ0IHA657SjgWC6wOGULHM4dfpGXBg9IA5IG1C74+VyzBdMmwcgBltx2gkqcj0i2hyqt/E8AAAAASUVORK5CYII=',
+  golf:    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAACXBIWXMAAAsTAAALEwEAmpwYAAABy0lEQVR4nN2UPWgVQRSFH/iHIFYK2b13N4lGwRQKBn/ARtAiIZpKsA0pBEsbLU0jdiIIphICgqUWgoUWIojaCEKKZxVBLQNGQQTNyRd2Zkk2midvs68QB4advTOc79y5M9Nq/dcNhreDHYhjG0f2GfknsDFIz0E+2EDcTiC/BSPbwn8hvOyELv8I+XD8ZukmxP04sq+Q5KuxPwCtrchfI3tUU3xoB7J55K9+y2gsQIK4j8ZYPhKA2OEaALtUupztvCbU5gLyJ+Xam90DZE+RL0A2GcX27gKfQv4SsgnkN5B9KYV/FVtU1KNGBtlF8J2QnEJ2D9ki8seQnof+gdU6RMD9roXXAOkZ5O2w10t+HczX5lpbkH2oABaKYtcDBHGbL8Q2NmDX1mWBna4LeIZ8GezIxoBkD7IflSxu1wOQHEX+DuzKX0zMVgDtWoDuTPixCuBtcWx7D5F/i4DimGaXO9WsCeB9CbiD7AGkZ3sNaMdT5FeRv9nUnegoTp4gXwqdvkPI5pB/h6HdvQHIZ6rvFbLpMpup5uKkB5H9DJ18X4z1DyAXshc9cG8Py+LeXR/35/GCZvsbuLeTQaS4yZU3Ks5lkyV4uoH/f7CtABMCqsasP8HHAAAAAElFTkSuQmCC',
+  ai:      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAACXBIWXMAAAsTAAALEwEAmpwYAAABuElEQVR4nM3WOy8EURgG4OMSlR+ASrPzvuf04lLQICLRiCh1FOLyE2j4BUSlERL+AIVOQ9BJNEToVk3j+sqswdrZ2dkdMxtf8mU2OWf2+b6ZM2fGmP8ecq5V5LnIM/93/WBgXqSCnKsnfFEEX8qYhuxRaweL0M+0djB7GDgOweRppl2LnCuDfuVsVuiwgOdI+HNsKG10piL6gz+JnE4D7BVwFAuGC/DP6a0NM6ZRwJiAw5rBcPqbzJQGBpqr6fIgBbA09+Nh4C51GLiNh63NCdgKFspfwafCf1mbq/5ek+0iVwQ8JAAfBKwK6KgaLA051yZyrwZ01y/apBEypkHAchXwUiZbp8iNCp2upw5+hZxrEXldBr3yx0xEKJezAvL+MWpObMjzJkOw501WPIfcDOZuJof9ne131zcypilyPtAn8jW4Mi8ie5LjwGLRZV6InGdtt8j7ktuSl+d1Jf/YA04KWeZjT0CngLWgw3IL8TkY70xUQGRhpV1GPwn5dGFr+2PfbsChPy9V+LsAYELAY2g7JcczAX/h1o6KfA/gN3neSOboN07uBPB23dAC7JwrLDjnXF3huPgAEACPDlALuGgAAAAASUVORK5CYII=',
+  history: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAYAAAAeP4ixAAAACXBIWXMAAAsTAAALEwEAmpwYAAAEVElEQVR4nO1aTYtcRRQtJ2pUxOjEnq5z6k0PNC0k4875BRr8xKgD7vwANRCJriaoq0RXLmK2bqL+CYMhYtRJXBjjB+JXYjQqKlExuImDJkZGzngLC6e7Z153dfcb9MKDpuu+W3Xeve/Wvaeec/8FIXmY5LturQvJRV2r0W00GtcAuBvAXpIHAJwE8AuA8wDO2e8TAF6RDoB7iqIYrwSQVqu1HsB9JA+SvBD1S1x/AngthPBgURSXDx3I1NTUZSTnAHwfdQD8DuBNkrv1tAFskpdmZmYu0aXf3vvNGiO5C8DrAH5LQP0I4EkAVwwFiPf+dgBfJAA+9N5v10LL2h8fH7+K5EMAjiaAvlGIDgyIvADg+WTCj0MIdzjnLsoxVwjhJgDvJA/opWzeiUbr9foEyWMxhEg+4Zy72OWXMZKPkjwbvT05Ocm+rSZPJ4bSKQA3uAELgE3yuM35dQjhur4MphkGwEdFUYRebZS9r1arXamMZnN/R3KyrI1li1jF9VZuIBKlZNuUl8Ks5xRdAsiRlWz0tAC3lGSuJvmJ2XnBjUr6BSLR/kPyV7O11a1VIBKSO8zWV6sKMW14tVrNu4oBcc6tUwFr9nZ21RRSAGdILoQQiooBcQButhf/tDboborbTPFtl0lyApHE3d97f7/rJADeWFFp9EAeMZuvdkxz1jucbzabG6oKpNlsbrAy6YLWvEwhhHCvhdUhl1FyA5FYu7DYtkom+awNPuMqDoTkblvrc+0GD9jg7BrwyKytdX+7wc/tRd9cdSDe+2kDcqLdhD9pcGJiop5rQpJbknpsSy67AK41mz+3G1QmWBShkGtC9S9JG/BlLrutVmt9bPKWDYqy0eD09PSlOSZTmaNUngD51g0JyBmbdGMOECSPm70/BMJ7f5sbUmidzPGy/wvE8ZwFaJR6vX59x5ddDKBNfpfrUZQoYhOkSbIQB93T78vtBvcakF2uop6IQvJpA7LHdUF5qKqeiEJyvmP0iFBWISYaUwygq6AnkuK2c9EoifQLyYfbKrS/5/FhgUh7JhHnrpOIFbfwOOpKCMnHhgFCEhnPrj2T8bunpRhCuNFVTADcat74YUUCAsBTpqyTqjFXHRlLSO65FbXFgIvaN/dtdxUR/PMunlo146jOy246K0LZjVjqf+/kC7amO0vdrPOJeA6Ss4fvkTL91Nayr7QBhZiIYzMwP9Azvu4k9hHLpB/0vAbt0DqfiFxXjsq4pCcOR5q00WigL4M6ZIlgVIbkboW7tLKfJVxvK4theSYJM7HiOwaUmtdZdlqI4dS3JzrE64tJD/6euNhc9gHcQvL9xP6+QZ+9b5W7kwmPicbsJbNZAbgtlh20faJ0iu3TOztjOdPmg4FZy/0bxQHo0m/9Z+2CCLb5SHhEhp3k3Ciy41Jt5r1/QIRyj59w6J6DKgC7HhMMUyxM9FHNHjGAKutFaNgHNeeM3NB/+6WjpmiUG+3/4gYsfwHwgwqzeSI1HgAAAABJRU5ErkJggg==',
+  clubs:   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAACXBIWXMAAAsTAAALEwEAmpwYAAAC+ElEQVR4nO1ZO28TQRD+QCgopCAFr4ZHCYIGEVEgASWREI/GSIBv1jwUiYLf4BaIrDw8e5EblIYmoqEiJAgqJBqoEM8GKghNQCICR2CjwWffxpC7jX1nn9F90hb2ze7MNzOfd70HpEiRIlFQ4GEC31Xglwr6KUHfclDahaQjB71TQc8q6GrzIPAXBX0SyUR1HaF41QuyGjC+KUzuRdKzTtC/FHicwPulnRT0O/8530bCs/4mB33EtFRwDxnk3lu7uAzeLQISIYmgPGENx5j1QgaF/mb7PPLrTTtbJ6cU9Nd/C0rfv4Lx7a0ET3BP22S9GaY9wuBA7yPwUpCgpBpYIwh8jMDfbbLeFgEFnjaz46B4Igv3gAhLgX96YpoOXejvdR+tJet1XMfERkPEZYRBgT/UJzhwD5rP5LMDV2UxOiCDoB+LvQhShBm0bi3jtXWzcLeFBuLBAZ8xqvYKYTAdiYBWs5PKNLXWrAg0kjZAI/NnCfqzUYEboRNtHY2gtFlBv2jeMUWotusSeNJvy+BB0B/Po7QlMgICEaAI0ayaCDUH92jYuseR32DOCwveQXEoNPiaIy7XJ2Yw02czRwQpwvSduk/arwCXCfxa2sYq84ajRiCyH9jOE2EaVajYEIgF3u5bz8KC9LQIymZuUJAdI5D9k0lesOnNoNE1AgLC1GGC/tSzBASXMLGVwDdrmvCF3TMEWkFKoNtICXQbKYG4oDC1h6AfEni53Q3OJJDBTJ8CzzefgeQ7+U8eGQEJPorAvQAb5yQHxaEAu/nICLSyka0SlIx7wRXQjUpESKBz/avi8JUS6D4BjkgD9oOgfyT0V8iawFxkBLx70rnOVIJlH3gQy0sNhbFBI0OLUa1L0Is+gbFBxIWeJ5DF6IDspDUCvGRzMRuGDAr9/mUyV0ZQ2oQ4sfKNSaNvKwS+U78flf5deU9kK1x+G2vwNQJ8MUCAO8SGwNdaEXAO7oXYCXgBnlPg5/7ptPUKEHiZoJ/l4GY6EnyKFP8ZfgPA+Y8fOMYKvwAAAABJRU5ErkJggg==',
+};
+
+// ── LogoMark SVG Component ────────────────────────────────
+function AppHeader({ onHome }) {
+  const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const LogoMark = window.LogoMark;
+
+  return (
+    <>
+      <div style={{
+        background: 'var(--primary-dark)',
+        borderRadius: '0 0 24px 24px',
+        boxShadow: '0 4px 16px rgba(20,60,30,0.15)',
+        position: 'sticky', top: 0, zIndex: 50,
+        overflow: 'hidden',
+      }}>
+        {/* Top bar: home + settings */}
+      <div style={{
+        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+        padding: '14px 20px 0',
+      }}>
+        <button onClick={onHome} style={{
+          background: 'rgba(255,255,255,0.12)', border: 'none', borderRadius: 10,
+          width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: 'white'
+        }}>{window.LucideReact?.Home ? <window.LucideReact.Home size={16} color="white" strokeWidth={2}/> : '🏠'}</button>
+        <button onClick={() => setSettingsOpen(true)} style={{
+          background: 'rgba(255,255,255,0.12)', border: 'none', borderRadius: 10,
+          width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: 'white'
+        }}>{window.LucideReact?.Settings ? <window.LucideReact.Settings size={16} color="white" strokeWidth={2}/> : '⚙️'}</button>
+      </div>
+
+      {/* Logo centred below */}
+      <div style={{
+        display: 'flex', flexDirection: 'column', alignItems: 'center',
+        padding: '4px 20px 12px',
+      }}>
+        <LogoMark width={130} light={true} />
+      </div>
+      </div>
+
+      {/* Settings drawer */}
+      {settingsOpen && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 200,
+          background: 'rgba(0,0,0,0.45)', display: 'flex', justifyContent: 'flex-end'
+        }} onClick={() => setSettingsOpen(false)}>
+          <div style={{
+            width: 290, background: 'white', height: '100%',
+            padding: 24, overflowY: 'auto', boxShadow: '-4px 0 20px rgba(0,0,0,0.15)'
+          }} onClick={e => e.stopPropagation()}>
+            <div style={{
+              display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20
+            }}>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 700, color: 'var(--text-main)' }}>
+                ⚙️ Settings
+              </div>
+              <button onClick={() => setSettingsOpen(false)} style={{
+                background: 'none', border: '1.5px solid var(--primary-dark)',
+                borderRadius: 8, color: 'var(--primary-dark)', fontSize: 12,
+                fontFamily: 'var(--font-display)', fontWeight: 600, padding: '5px 12px'
+              }}>✕ Close</button>
+            </div>
+            {[
+              ['Units', 'Yards / Metres'],
+              ['Caddy Voice Style', 'Tour / Classic / Coach'],
+              ['Temperature Adjustment', 'Hot / Cold conditions'],
+              ['Wind Speed Input', 'mph for precise adjustments'],
+              ['Notifications', 'Round reminders'],
+            ].map(([title, sub]) => (
+              <div key={title} style={{
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                padding: '14px 0', borderBottom: '1px solid #f0f0f0', fontSize: 14, color: 'var(--text-main)'
+              }}>
+                <div>
+                  {title}
+                  <div style={{ fontSize: 11, color: '#aaa', marginTop: 2 }}>{sub}</div>
+                </div>
+                <span style={{ color: '#bbb', fontSize: 11, fontWeight: 600 }}>Soon</span>
+              </div>
+            ))}
+            <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid #f0f0f0' }}>
+              <div style={{ fontSize: 11, color: '#bbb' }}>Version 0.1 — Prototype</div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+
+
+// ── Bottom Navigation ─────────────────────────────────────
+function NavIcon({ name, size = 22, color = 'currentColor' }) {
+  // Fallback SVG for history (no custom icon provided)
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <line x1="18" y1="20" x2="18" y2="10"/>
+      <line x1="12" y1="20" x2="12" y2="4"/>
+      <line x1="6" y1="20" x2="6" y2="14"/>
+    </svg>
+  );
+}
+
+function BottomNav({ active, onChange }) {
+  const items = [
+    { id: 'feed',    label: 'Feed',    img: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAACXBIWXMAAAsTAAALEwEAmpwYAAAAdElEQVR4nO2USQqAMAwAC0k/5XK3+NcuX6q+IjkoFbypdEHoIQO5lQx0IEoJJbCHlRzu5PVRN7ixBfMqSA/ql+tbEj8Ercv1NZ0IHA657SjgWC6wOGULHM4dfpGXBg9IA5IG1C74+VyzBdMmwcgBltx2gkqcj0i2hyqt/E8AAAAASUVORK5CYII=',       color: true },
+    { id: 'round',   label: 'Round',   img: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAACXBIWXMAAAsTAAALEwEAmpwYAAABy0lEQVR4nN2UPWgVQRSFH/iHIFYK2b13N4lGwRQKBn/ARtAiIZpKsA0pBEsbLU0jdiIIphICgqUWgoUWIojaCEKKZxVBLQNGQQTNyRd2Zkk2midvs68QB4advTOc79y5M9Nq/dcNhreDHYhjG0f2GfknsDFIz0E+2EDcTiC/BSPbwn8hvOyELv8I+XD8ZukmxP04sq+Q5KuxPwCtrchfI3tUU3xoB7J55K9+y2gsQIK4j8ZYPhKA2OEaALtUupztvCbU5gLyJ+Xam90DZE+RL0A2GcX27gKfQv4SsgnkN5B9KYV/FVtU1KNGBtlF8J2QnEJ2D9ki8seQnof+gdU6RMD9roXXAOkZ5O2w10t+HczX5lpbkH2oABaKYtcDBHGbL8Q2NmDX1mWBna4LeIZ8GezIxoBkD7IflSxu1wOQHEX+DuzKX0zMVgDtWoDuTPixCuBtcWx7D5F/i4DimGaXO9WsCeB9CbiD7AGkZ3sNaMdT5FeRv9nUnegoTp4gXwqdvkPI5pB/h6HdvQHIZ6rvFbLpMpup5uKkB5H9DJ18X4z1DyAXshc9cG8Py+LeXR/35/GCZvsbuLeTQaS4yZU3Ks5lkyV4uoH/f7CtABMCqsasP8HHAAAAAElFTkSuQmCC',       color: true },
+    { id: 'caddy',   label: 'Caddy',   img: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAeCAYAAAA7MK6iAAAACXBIWXMAAAsTAAALEwEAmpwYAAABuElEQVR4nM3WOy8EURgG4OMSlR+ASrPzvuf04lLQICLRiCh1FOLyE2j4BUSlERL+AIVOQ9BJNEToVk3j+sqswdrZ2dkdMxtf8mU2OWf2+b6ZM2fGmP8ecq5V5LnIM/93/WBgXqSCnKsnfFEEX8qYhuxRaweL0M+0djB7GDgOweRppl2LnCuDfuVsVuiwgOdI+HNsKG10piL6gz+JnE4D7BVwFAuGC/DP6a0NM6ZRwJiAw5rBcPqbzJQGBpqr6fIgBbA09+Nh4C51GLiNh63NCdgKFspfwafCf1mbq/5ek+0iVwQ8JAAfBKwK6KgaLA051yZyrwZ01y/apBEypkHAchXwUiZbp8iNCp2upw5+hZxrEXldBr3yx0xEKJezAvL+MWpObMjzJkOw501WPIfcDOZuJof9ne131zcypilyPtAn8jW4Mi8ie5LjwGLRZV6InGdtt8j7ktuSl+d1Jf/YA04KWeZjT0CngLWgw3IL8TkY70xUQGRhpV1GPwn5dGFr+2PfbsChPy9V+LsAYELAY2g7JcczAX/h1o6KfA/gN3neSOboN07uBPB23dAC7JwrLDjnXF3huPgAEACPDlALuGgAAAAASUVORK5CYII=',           color: false, featured: true },
+    { id: 'history', label: 'History', img: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAYAAAAeP4ixAAAACXBIWXMAAAsTAAALEwEAmpwYAAAEVElEQVR4nO1aTYtcRRQtJ2pUxOjEnq5z6k0PNC0k4875BRr8xKgD7vwANRCJriaoq0RXLmK2bqL+CYMhYtRJXBjjB+JXYjQqKlExuImDJkZGzngLC6e7Z153dfcb9MKDpuu+W3Xeve/Wvaeec/8FIXmY5LturQvJRV2r0W00GtcAuBvAXpIHAJwE8AuA8wDO2e8TAF6RDoB7iqIYrwSQVqu1HsB9JA+SvBD1S1x/AngthPBgURSXDx3I1NTUZSTnAHwfdQD8DuBNkrv1tAFskpdmZmYu0aXf3vvNGiO5C8DrAH5LQP0I4EkAVwwFiPf+dgBfJAA+9N5v10LL2h8fH7+K5EMAjiaAvlGIDgyIvADg+WTCj0MIdzjnLsoxVwjhJgDvJA/opWzeiUbr9foEyWMxhEg+4Zy72OWXMZKPkjwbvT05Ocm+rSZPJ4bSKQA3uAELgE3yuM35dQjhur4MphkGwEdFUYRebZS9r1arXamMZnN/R3KyrI1li1jF9VZuIBKlZNuUl8Ks5xRdAsiRlWz0tAC3lGSuJvmJ2XnBjUr6BSLR/kPyV7O11a1VIBKSO8zWV6sKMW14tVrNu4oBcc6tUwFr9nZ21RRSAGdILoQQiooBcQButhf/tDboborbTPFtl0lyApHE3d97f7/rJADeWFFp9EAeMZuvdkxz1jucbzabG6oKpNlsbrAy6YLWvEwhhHCvhdUhl1FyA5FYu7DYtkom+awNPuMqDoTkblvrc+0GD9jg7BrwyKytdX+7wc/tRd9cdSDe+2kDcqLdhD9pcGJiop5rQpJbknpsSy67AK41mz+3G1QmWBShkGtC9S9JG/BlLrutVmt9bPKWDYqy0eD09PSlOSZTmaNUngD51g0JyBmbdGMOECSPm70/BMJ7f5sbUmidzPGy/wvE8ZwFaJR6vX59x5ddDKBNfpfrUZQoYhOkSbIQB93T78vtBvcakF2uop6IQvJpA7LHdUF5qKqeiEJyvmP0iFBWISYaUwygq6AnkuK2c9EoifQLyYfbKrS/5/FhgUh7JhHnrpOIFbfwOOpKCMnHhgFCEhnPrj2T8bunpRhCuNFVTADcat74YUUCAsBTpqyTqjFXHRlLSO65FbXFgIvaN/dtdxUR/PMunlo146jOy246K0LZjVjqf+/kC7amO0vdrPOJeA6Ss4fvkTL91Nayr7QBhZiIYzMwP9Azvu4k9hHLpB/0vAbt0DqfiFxXjsq4pCcOR5q00WigL4M6ZIlgVIbkboW7tLKfJVxvK4theSYJM7HiOwaUmtdZdlqI4dS3JzrE64tJD/6euNhc9gHcQvL9xP6+QZ+9b5W7kwmPicbsJbNZAbgtlh20faJ0iu3TOztjOdPmg4FZy/0bxQHo0m/9Z+2CCLb5SHhEhp3k3Ciy41Jt5r1/QIRyj59w6J6DKgC7HhMMUyxM9FHNHjGAKutFaNgHNeeM3NB/+6WjpmiUG+3/4gYsfwHwgwqzeSI1HgAAAABJRU5ErkJggg==',      color: true },
+    { id: 'profile', label: 'Profile', img: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAACXBIWXMAAAsTAAALEwEAmpwYAAAC+ElEQVR4nO1ZO28TQRD+QCgopCAFr4ZHCYIGEVEgASWREI/GSIBv1jwUiYLf4BaIrDw8e5EblIYmoqEiJAgqJBqoEM8GKghNQCICR2CjwWffxpC7jX1nn9F90hb2ze7MNzOfd70HpEiRIlFQ4GEC31Xglwr6KUHfclDahaQjB71TQc8q6GrzIPAXBX0SyUR1HaF41QuyGjC+KUzuRdKzTtC/FHicwPulnRT0O/8530bCs/4mB33EtFRwDxnk3lu7uAzeLQISIYmgPGENx5j1QgaF/mb7PPLrTTtbJ6cU9Nd/C0rfv4Lx7a0ET3BP22S9GaY9wuBA7yPwUpCgpBpYIwh8jMDfbbLeFgEFnjaz46B4Igv3gAhLgX96YpoOXejvdR+tJet1XMfERkPEZYRBgT/UJzhwD5rP5LMDV2UxOiCDoB+LvQhShBm0bi3jtXWzcLeFBuLBAZ8xqvYKYTAdiYBWs5PKNLXWrAg0kjZAI/NnCfqzUYEboRNtHY2gtFlBv2jeMUWotusSeNJvy+BB0B/Po7QlMgICEaAI0ayaCDUH92jYuseR32DOCwveQXEoNPiaIy7XJ2Yw02czRwQpwvSduk/arwCXCfxa2sYq84ajRiCyH9jOE2EaVajYEIgF3u5bz8KC9LQIymZuUJAdI5D9k0lesOnNoNE1AgLC1GGC/tSzBASXMLGVwDdrmvCF3TMEWkFKoNtICXQbKYG4oDC1h6AfEni53Q3OJJDBTJ8CzzefgeQ7+U8eGQEJPorAvQAb5yQHxaEAu/nICLSyka0SlIx7wRXQjUpESKBz/avi8JUS6D4BjkgD9oOgfyT0V8iawFxkBLx70rnOVIJlH3gQy0sNhbFBI0OLUa1L0Is+gbFBxIWeJ5DF6IDspDUCvGRzMRuGDAr9/mUyV0ZQ2oQ4sfKNSaNvKwS+U78flf5deU9kK1x+G2vwNQJ8MUCAO8SGwNdaEXAO7oXYCXgBnlPg5/7ptPUKEHiZoJ/l4GY6EnyKFP8ZfgPA+Y8fOMYKvwAAAABJRU5ErkJggg==', color: true },
+  ];
+
+  return (
+    <div style={{
+      position: 'fixed', bottom: 0, width: '100%', maxWidth: 414,
+      background: 'white', borderTop: '1px solid var(--border)',
+      display: 'flex', justifyContent: 'space-between',
+      padding: '10px 12px 18px',
+      borderRadius: '20px 20px 0 0',
+      boxShadow: '0 -4px 20px rgba(0,0,0,0.06)', zIndex: 100
+    }}>
+      {items.map(item => {
+        const isActive = active === item.id;
+        const labelColor = item.featured ? 'white' : isActive ? 'var(--primary-dark)' : '#aaa';
+        return (
+          <button key={item.id} onClick={() => onChange(item.id)} style={{
+            display: 'flex', flexDirection: 'column', alignItems: 'center',
+            flex: 1, padding: '6px 2px',
+            background: item.featured ? 'var(--primary-dark)' : 'none',
+            border: 'none', borderRadius: item.featured ? 14 : 0,
+            color: labelColor, transition: 'color 0.15s', gap: 3
+          }}>
+            {item.img
+              ? <img src={item.img} alt={item.label} style={{
+                  width: 22, height: 22, objectFit: 'contain',
+                  filter: item.featured ? 'none' : 'grayscale(1) brightness(0)'
+                }} />
+              : <NavIcon name="history" size={22} color={labelColor} />
+            }
+            <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: 0.3, color: labelColor }}>{item.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+
+
+// ── Caddy Tab ─────────────────────────────────────────────
+function CaddyTab() {
+  const [yardage, setYardage] = React.useState('');
+  const [wind, setWind] = React.useState('Down');
+  const [elevation, setElevation] = React.useState('Flat');
+  const [lie, setLie] = React.useState('Fairway');
+  const [result, setResult] = React.useState(null);
+  const [loading, setLoading] = React.useState(false);
+
+  const askCaddy = async () => {
+    if (!yardage) return;
+    setLoading(true);
+    setResult(null);
+    try {
+      const prompt = `You are a golf caddy AI. A player is ${yardage} yards from the pin. Wind: ${wind}. Elevation: ${elevation}. Lie: ${lie}. Give a single, confident club recommendation and brief tactical tip in 2 sentences. No filler, just advice.`;
+      const text = await window.claude.complete(prompt);
+      setResult(text);
+    } catch(e) {
+      setResult("Couldn't reach the caddy. Check your connection.");
+    }
+    setLoading(false);
+  };
+
+  const Card = ({ children, style }) => (
+    <div style={{
+      background: 'var(--card-bg)', borderRadius: 'var(--radius-xl)', padding: 16,
+      marginBottom: 12, boxShadow: 'var(--shadow-card)', border: '1px solid var(--border)',
+      ...style
+    }}>{children}</div>
+  );
+
+  const SectionLabel = ({ children }) => (
+    <div style={{
+      fontSize: 11, fontWeight: 700, color: 'var(--text-main)',
+      letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 10
+    }}>{children}</div>
+  );
+
+  const Select = ({ value, onChange, options }) => (
+    <select value={value} onChange={e => onChange(e.target.value)} style={{
+      width: '100%', padding: '11px 14px', borderRadius: 'var(--radius-sm)',
+      border: '1.5px solid var(--border)', background: '#fcfdfc',
+      fontSize: 14, color: 'var(--text-main)', fontWeight: 500,
+      WebkitAppearance: 'none', outline: 'none'
+    }}>
+      {options.map(o => <option key={o}>{o}</option>)}
+    </select>
+  );
+
+  return (
+    <div>
+      {/* Start Round banner */}
+      <Card style={{ background: 'linear-gradient(135deg, #388645, #1e5a2d)', marginBottom: 12 }}>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700, color: 'white', marginBottom: 4 }}>
+          Start a Round
+        </div>
+        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.55)', letterSpacing: 1, fontWeight: 600 }}>
+          🏌 No active round
+        </div>
+      </Card>
+
+      {/* Environment */}
+      <Card>
+        <SectionLabel>Environment</SectionLabel>
+        <div style={{ display: 'flex', gap: 12 }}>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 500, marginBottom: 4 }}>My Location</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-main)', marginBottom: 8 }}>📍 Start a round</div>
+            <button style={{
+              background: 'var(--surface-alt)', border: '1px solid var(--border)', color: 'var(--primary-dark)',
+              borderRadius: 20, padding: '7px 10px', fontSize: 10, fontWeight: 700, letterSpacing: 0.5,
+              width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4
+            }}>↻ REFRESH LOCATION</button>
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 500, marginBottom: 4 }}>Current Weather</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-main)', marginBottom: 8 }}>📍 Enable location</div>
+            <button style={{
+              background: 'var(--surface-alt)', border: '1px solid var(--border)', color: 'var(--primary-dark)',
+              borderRadius: 20, padding: '7px 10px', fontSize: 10, fontWeight: 700, letterSpacing: 0.5,
+              width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4
+            }}>↻ REFRESH WEATHER</button>
+          </div>
+        </div>
+      </Card>
+
+      {/* Yardage + Conditions */}
+      <Card>
+        <div style={{ marginBottom: 14 }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-main)', marginBottom: 6 }}>Hole Yardage (yards)</div>
+          <input
+            type="number" placeholder="e.g. 150"
+            value={yardage} onChange={e => setYardage(e.target.value)}
+            style={{
+              width: '100%', padding: '12px 14px', borderRadius: 'var(--radius-sm)',
+              border: `1.5px solid ${yardage ? 'var(--primary-light)' : 'var(--border)'}`,
+              background: '#fcfdfc', fontSize: 14, color: 'var(--text-main)',
+              fontWeight: 500, outline: 'none',
+              boxShadow: yardage ? '0 0 0 3px rgba(45,122,58,0.1)' : 'none'
+            }}
+          />
+        </div>
+        <SectionLabel>Conditions</SectionLabel>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {[
+            { label: 'Wind', value: wind, set: setWind, options: ['Down','Up','Left','Right','None'] },
+            { label: 'Elevation', value: elevation, set: setElevation, options: ['Flat','Uphill','Downhill'] },
+            { label: 'Lie', value: lie, set: setLie, options: ['Fairway','Rough','Bunker','Tight'] },
+          ].map(({ label, value, set, options }) => (
+            <div key={label} style={{ flex: 1 }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-main)', marginBottom: 5 }}>{label}</div>
+              <Select value={value} onChange={set} options={options} />
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      {/* Ask CTA */}
+      <button onClick={askCaddy} disabled={!yardage || loading} style={{
+        background: loading ? '#6b8e73' : 'linear-gradient(135deg, var(--primary-dark), #266b35)',
+        color: 'white', border: 'none', borderRadius: 'var(--radius-pill)', width: '100%',
+        padding: 16, fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700,
+        letterSpacing: 1, boxShadow: 'var(--shadow-btn)', marginBottom: 12
+      }}>
+        {loading ? 'THINKING...' : 'ASK POCKETPAR 🎯'}
+      </button>
+
+      {/* Result */}
+      {result && (
+        <div style={{
+          background: 'var(--surface-mint)', borderLeft: '3px solid var(--primary-dark)',
+          padding: '14px 16px', borderRadius: 'var(--radius-xs)',
+          fontStyle: 'italic', color: 'var(--text-main)', fontSize: 14, lineHeight: 1.6
+        }}>
+          "{result}"
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+
+// ── Round Tab ─────────────────────────────────────────────
+function RoundTab() {
+  const [phase, setPhase] = React.useState('setup'); // setup | active | done
+  const [courseName, setCourseName] = React.useState('');
+  const [numHoles, setNumHoles] = React.useState(18);
+  const [targetScore, setTargetScore] = React.useState('');
+  const [coursePar, setCoursePar] = React.useState('');
+  const [confidence, setConfidence] = React.useState('normal');
+  const [currentHole, setCurrentHole] = React.useState(0);
+  const [holes, setHoles] = React.useState(Array.from({length: 18}, () => ({ par: '', score: '' })));
+
+  const startRound = () => {
+    if (!courseName) return;
+    setHoles(Array.from({length: parseInt(numHoles)}, () => ({ par: '', score: '' })));
+    setCurrentHole(0);
+    setPhase('active');
+  };
+
+  const updateHole = (field, val) => {
+    const next = [...holes];
+    next[currentHole] = { ...next[currentHole], [field]: val };
+    setHoles(next);
+  };
+
+  const totalStrokes = holes.reduce((s, h) => s + (parseInt(h.score) || 0), 0);
+  const totalPar = holes.reduce((s, h) => s + (parseInt(h.par) || 0), 0);
+  const vsPar = totalStrokes - totalPar;
+
+  const holeVsPar = () => {
+    const h = holes[currentHole];
+    const diff = (parseInt(h.score) || 0) - (parseInt(h.par) || 0);
+    if (!h.score || !h.par) return null;
+    if (diff < -1) return { text: 'Eagle!', color: '#c0392b' };
+    if (diff === -1) return { text: 'Birdie', color: '#c0392b' };
+    if (diff === 0) return { text: 'Par', color: 'var(--primary-dark)' };
+    if (diff === 1) return { text: 'Bogey', color: '#2980b9' };
+    return { text: `+${diff}`, color: '#2980b9' };
+  };
+
+  const Card = ({ children, style }) => (
+    <div style={{
+      background: 'var(--card-bg)', borderRadius: 'var(--radius-xl)', padding: 16,
+      marginBottom: 12, boxShadow: 'var(--shadow-card)', border: '1px solid var(--border)', ...style
+    }}>{children}</div>
+  );
+
+  const InputGroup = ({ label, children }) => (
+    <div style={{ marginBottom: 13 }}>
+      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-main)', marginBottom: 5 }}>{label}</div>
+      {children}
+    </div>
+  );
+
+  const inputStyle = {
+    width: '100%', padding: '11px 13px', borderRadius: 'var(--radius-sm)',
+    border: '1.5px solid var(--border)', background: '#fcfdfc',
+    fontSize: 14, color: 'var(--text-main)', fontWeight: 500, outline: 'none'
+  };
+
+  const confOpts = [
+    { id: 'struggling', label: '🔴 Struggling', active: 'struggling' },
+    { id: 'normal',     label: '🟡 Normal',     active: 'normal' },
+    { id: 'feeling',    label: '🟢 Feeling It', active: 'feeling' },
+  ];
+
+  const confColors = {
+    struggling: { bg: '#fdecea', border: '#e53935', color: '#e53935' },
+    normal:     { bg: '#fff8e1', border: '#f39c12', color: '#856404' },
+    feeling:    { bg: '#e8f5e9', border: 'var(--primary-dark)', color: 'var(--primary-dark)' },
+  };
+
+  if (phase === 'setup') return (
+    <Card>
+      <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 600, color: 'var(--text-main)', marginBottom: 14 }}>
+        📋 Round Setup
+      </div>
+      <InputGroup label="Course Name">
+        <input style={inputStyle} placeholder="e.g. Durham City GC" value={courseName} onChange={e => setCourseName(e.target.value)} />
+      </InputGroup>
+      <InputGroup label="Number of Holes">
+        <select style={inputStyle} value={numHoles} onChange={e => setNumHoles(e.target.value)}>
+          <option value="18">18 Holes</option>
+          <option value="9">9 Holes</option>
+        </select>
+      </InputGroup>
+      <div style={{ display: 'flex', gap: 10, marginBottom: 13 }}>
+        <InputGroup label="Target Score" style={{ flex: 1 }}>
+          <input style={inputStyle} type="number" placeholder="e.g. 85" value={targetScore} onChange={e => setTargetScore(e.target.value)} />
+        </InputGroup>
+        <InputGroup label="Course Par" style={{ flex: 1 }}>
+          <input style={inputStyle} type="number" placeholder="e.g. 72" value={coursePar} onChange={e => setCoursePar(e.target.value)} />
+        </InputGroup>
+      </div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-main)', marginBottom: 6 }}>How are you feeling today?</div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+        {confOpts.map(o => {
+          const c = confColors[o.id];
+          const isActive = confidence === o.id;
+          return (
+            <button key={o.id} onClick={() => setConfidence(o.id)} style={{
+              flex: 1, padding: '10px 4px', borderRadius: 10, fontSize: 12, fontWeight: 600,
+              border: `1.5px solid ${isActive ? c.border : 'var(--border)'}`,
+              background: isActive ? c.bg : 'white',
+              color: isActive ? c.color : '#888'
+            }}>{o.label}</button>
+          );
+        })}
+      </div>
+      <button onClick={startRound} disabled={!courseName} style={{
+        background: courseName ? 'linear-gradient(135deg, var(--primary-dark), #266b35)' : '#ccc',
+        color: 'white', border: 'none', borderRadius: 'var(--radius-pill)', width: '100%',
+        padding: 15, fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 700,
+        letterSpacing: 1, boxShadow: courseName ? 'var(--shadow-btn)' : 'none'
+      }}>Start Round 🏌️</button>
+    </Card>
+  );
+
+  const hResult = holeVsPar();
+  const completed = holes.filter(h => h.score).length;
+
+  return (
+    <Card>
+      {/* Hole dots */}
+      <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 5, marginBottom: 12 }}>
+        {holes.map((h, i) => (
+          <button key={i} onClick={() => setCurrentHole(i)} style={{
+            width: 26, height: 26, borderRadius: '50%',
+            background: h.score ? 'var(--primary-dark)' : i === currentHole ? '#c8f0d0' : '#e8f0e9',
+            color: h.score ? 'white' : 'var(--text-main)',
+            border: `2px solid ${i === currentHole ? 'var(--primary-dark)' : 'transparent'}`,
+            fontSize: 10, fontWeight: 600, fontFamily: 'var(--font-display)'
+          }}>{i + 1}</button>
+        ))}
+      </div>
+
+      {/* Round status */}
+      <div style={{
+        background: 'var(--surface-mint)', borderRadius: 10, padding: '10px 14px',
+        marginBottom: 13, fontSize: 13, color: 'var(--text-main)', textAlign: 'center'
+      }}>
+        {courseName} · Hole <strong>{currentHole + 1}</strong> of {holes.length}
+        {totalStrokes > 0 && <> · <strong style={{ color: vsPar > 0 ? '#2980b9' : vsPar < 0 ? '#c0392b' : 'var(--primary-dark)' }}>
+          {vsPar === 0 ? 'E' : vsPar > 0 ? `+${vsPar}` : vsPar}
+        </strong></>}
+      </div>
+
+      {/* Hole inputs */}
+      <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: 'var(--text-main)', textAlign: 'center', marginBottom: 12 }}>
+        HOLE {currentHole + 1}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 20, marginBottom: 8 }}>
+        {[
+          { label: 'PAR', field: 'par', val: holes[currentHole].par },
+          { label: 'SCORE', field: 'score', val: holes[currentHole].score },
+        ].map(({ label, field, val }) => (
+          <div key={field} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)', letterSpacing: 1, fontWeight: 600 }}>{label}</div>
+            <input type="number" min="1" max="15" value={val} placeholder="–"
+              onChange={e => updateHole(field, e.target.value)}
+              style={{
+                width: 64, padding: '8px', fontSize: 22, textAlign: 'center',
+                borderRadius: 12, border: '2px solid var(--border)', color: 'var(--text-main)',
+                fontWeight: 700, fontFamily: 'var(--font-display)', background: 'white', outline: 'none'
+              }} />
+          </div>
+        ))}
+      </div>
+
+      {hResult && (
+        <div style={{ textAlign: 'center', fontSize: 16, fontWeight: 700, color: hResult.color, marginBottom: 10 }}>
+          {hResult.text}
+        </div>
+      )}
+
+      {/* Nav buttons */}
+      <div style={{ display: 'flex', gap: 10, marginBottom: 10 }}>
+        <button onClick={() => setCurrentHole(Math.max(0, currentHole - 1))} disabled={currentHole === 0} style={{
+          flex: 1, background: 'var(--surface-alt)', color: 'var(--primary-dark)',
+          border: '1.5px solid var(--border)', borderRadius: 'var(--radius-pill)',
+          padding: 12, fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 600
+        }}>◀ Prev</button>
+        <button onClick={() => setCurrentHole(Math.min(holes.length - 1, currentHole + 1))} disabled={currentHole === holes.length - 1} style={{
+          flex: 1, background: 'linear-gradient(135deg, var(--primary-dark), #266b35)',
+          color: 'white', border: 'none', borderRadius: 'var(--radius-pill)',
+          padding: 12, fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 700,
+          boxShadow: 'var(--shadow-btn)'
+        }}>Next ▶</button>
+      </div>
+
+      <div style={{ borderTop: '1px solid var(--border)', marginTop: 12, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <button onClick={() => setPhase('setup')} style={{
+          background: 'white', color: 'var(--primary-dark)', border: '1.5px solid #ccc',
+          borderRadius: 'var(--radius-pill)', width: '100%', padding: 13,
+          fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 600
+        }}>💾 Save & Exit Round</button>
+        <button onClick={() => setPhase('setup')} style={{
+          background: 'white', color: 'var(--danger)', border: `1.5px solid var(--danger)`,
+          borderRadius: 'var(--radius-pill)', width: '100%', padding: 13,
+          fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 600
+        }}>End Without Saving</button>
+      </div>
+    </Card>
+  );
+}
+
+
+
+// ── History Tab ───────────────────────────────────────────
+function HistoryTab() {
+  const rounds = [
+    { course: 'Durham City GC', date: 'Apr 20, 2026', holes: 18, score: 84, par: 72, target: 85 },
+    { course: 'Beamish Park GC', date: 'Apr 14, 2026', holes: 18, score: 91, par: 71, target: 88 },
+    { course: 'Chester-le-Street GC', date: 'Apr 6, 2026', holes: 9, score: 42, par: 35, target: 44 },
+    { course: 'Ryton GC', date: 'Mar 29, 2026', holes: 18, score: 87, par: 72, target: 85 },
+  ];
+
+  const [selected, setSelected] = React.useState(null);
+
+  const vsPar = r => r.score - r.par;
+  const vsParStr = r => { const v = vsPar(r); return v === 0 ? 'E' : v > 0 ? `+${v}` : `${v}`; };
+  const vsParColor = r => vsPar(r) < 0 ? '#c0392b' : vsPar(r) === 0 ? 'var(--primary-dark)' : '#2980b9';
+  const vsParBg = r => vsPar(r) < 0 ? '#fde8e8' : vsPar(r) === 0 ? '#e8f5e9' : '#e8f1fb';
+
+  return (
+    <div>
+      <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 700, color: 'var(--text-main)', marginBottom: 14, letterSpacing: 0.5 }}>
+        Round History
+      </div>
+      {rounds.map((r, i) => (
+        <div key={i} style={{
+          background: 'white', borderRadius: 'var(--radius-lg)', padding: 16,
+          marginBottom: 12, border: '1px solid var(--border)', boxShadow: 'var(--shadow-card)'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
+            <div>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 700, color: 'var(--text-main)' }}>{r.course}</div>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{r.date} · {r.holes} holes</div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700, color: 'var(--text-main)' }}>{r.score}</div>
+              <div style={{
+                display: 'inline-block', padding: '2px 10px', borderRadius: 6,
+                fontSize: 12, fontWeight: 600, marginTop: 3,
+                background: vsParBg(r), color: vsParColor(r),
+                border: `1.5px solid ${vsParColor(r)}`
+              }}>{vsParStr(r)}</div>
+            </div>
+          </div>
+          <hr style={{ border: 'none', borderTop: '1px solid #f0f0f0', margin: '10px 0' }} />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{
+              fontSize: 12, fontWeight: 500,
+              color: r.score <= r.target ? 'var(--primary-dark)' : 'var(--danger)'
+            }}>
+              {r.score <= r.target ? '✓ Target met' : `✗ ${r.score - r.target} over target`}
+            </div>
+            <button onClick={() => setSelected(selected === i ? null : i)} style={{
+              background: 'white', color: 'var(--primary-dark)', border: '1.5px solid var(--primary-dark)',
+              borderRadius: 10, padding: '8px 14px', fontFamily: 'var(--font-display)',
+              fontSize: 12, fontWeight: 600, letterSpacing: 0.5
+            }}>{selected === i ? 'Hide' : 'View Scorecard'}</button>
+          </div>
+          {selected === i && (
+            <div style={{ marginTop: 12, background: 'var(--surface-mint)', borderRadius: 10, padding: '10px 12px' }}>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                Detailed scorecard view coming soon. Par {r.par} · Score {r.score} · {vsParStr(r)} overall.
+              </div>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+
+
+// ── Profile Tab ───────────────────────────────────────────
+function ProfileTab() {
+  const [clubTab, setClubTab] = React.useState('irons');
+
+  const stats = [
+    { value: '14', label: 'ROUNDS' },
+    { value: '82', label: 'BEST' },
+    { value: '+5', label: 'AVG VS PAR' },
+    { value: '87', label: 'AVG SCORE' },
+  ];
+
+  const [handicap, setHandicap] = React.useState('18.4');
+
+  const clubs = {
+    irons: [
+      { name: '3 Iron', dist: '195' }, { name: '4 Iron', dist: '185' },
+      { name: '5 Iron', dist: '175' }, { name: '6 Iron', dist: '165' },
+      { name: '7 Iron', dist: '155' }, { name: '8 Iron', dist: '145' },
+      { name: '9 Iron', dist: '135' }, { name: 'PW', dist: '125' },
+    ],
+    woods: [
+      { name: 'Driver', dist: '240' }, { name: '3 Wood', dist: '215' },
+      { name: '5 Wood', dist: '200' },
+    ],
+    wedges: [
+      { name: 'Gap Wedge', dist: '110' }, { name: 'Sand Wedge', dist: '95' },
+      { name: 'Lob Wedge', dist: '80' },
+    ],
+  };
+
+  const tabLabels = { irons: 'Irons', woods: 'Woods', wedges: 'Wedges' };
+
+  return (
+    <div>
+      {/* Stats grid */}
+      <div style={{
+        display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 16
+      }}>
+        {stats.map(s => (
+          <div key={s.label} style={{
+            background: 'var(--surface-alt)', borderRadius: 12, padding: 14,
+            textAlign: 'center', border: '1px solid var(--border)'
+          }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, color: 'var(--primary-dark)' }}>
+              {s.value}
+            </div>
+            <div style={{ fontSize: 9, color: 'var(--text-muted)', letterSpacing: 1, marginTop: 2, fontWeight: 600, textTransform: 'uppercase' }}>
+              {s.label}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Handicap */}
+      <div style={{
+        background: 'var(--card-bg)', borderRadius: 'var(--radius-xl)', padding: 16,
+        marginBottom: 16, boxShadow: 'var(--shadow-card)', border: '1px solid var(--border)',
+        display: 'flex', justifyContent: 'space-between', alignItems: 'center'
+      }}>
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 4 }}>Handicap Index</div>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: 36, fontWeight: 700, color: 'var(--primary-dark)', lineHeight: 1 }}>{handicap}</div>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <button onClick={() => setHandicap(h => (parseFloat(h) + 0.1).toFixed(1))} style={{
+            width: 36, height: 36, borderRadius: 10, background: 'var(--surface-alt)',
+            border: '1.5px solid var(--border)', color: 'var(--primary-dark)', fontSize: 18, fontWeight: 700
+          }}>+</button>
+          <button onClick={() => setHandicap(h => Math.max(0, parseFloat(h) - 0.1).toFixed(1))} style={{
+            width: 36, height: 36, borderRadius: 10, background: 'var(--surface-alt)',
+            border: '1.5px solid var(--border)', color: 'var(--primary-dark)', fontSize: 18, fontWeight: 700
+          }}>−</button>
+        </div>
+      </div>
+
+      {/* Club bag */}
+      <div style={{
+        background: 'var(--card-bg)', borderRadius: 'var(--radius-xl)', padding: 16,
+        boxShadow: 'var(--shadow-card)', border: '1px solid var(--border)'
+      }}>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 600, color: 'var(--text-main)', marginBottom: 12 }}>
+          My Club Bag
+        </div>
+        {/* Tabs */}
+        <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
+          {Object.entries(tabLabels).map(([k, label]) => (
+            <button key={k} onClick={() => setClubTab(k)} style={{
+              flex: 1, padding: '8px 4px', borderRadius: 8, fontSize: 12, fontWeight: 600,
+              border: `1.5px solid var(--primary-dark)`,
+              background: clubTab === k ? 'white' : 'var(--primary-dark)',
+              color: clubTab === k ? 'var(--primary-dark)' : 'white'
+            }}>{label}</button>
+          ))}
+        </div>
+        {/* Club rows */}
+        {clubs[clubTab].map((c, i) => (
+          <div key={c.name} style={{
+            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            padding: '9px 10px', borderRadius: 8, marginBottom: 3,
+            background: i % 2 === 0 ? 'var(--surface-alt)' : 'white'
+          }}>
+            <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-main)' }}>{c.name}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--primary-dark)', fontFamily: 'var(--font-display)' }}>
+                {c.dist} <span style={{ fontSize: 10, fontWeight: 400, color: 'var(--text-muted)' }}>yds</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+
+
+// ── LogoMark ──────────────────────────────────────────────
+function LogoMark({ width = 220, light = false }) {
+  const dark  = light ? 'white' : '#1f3622';
+  const green = light ? 'rgba(255,255,255,0.55)' : '#2d7a3a';
+  const muted = light ? 'rgba(255,255,255,0.38)' : '#6b8e73';
+  const pole  = light ? 'rgba(255,255,255,0.9)' : '#1f3622';
+  const flag  = light ? 'white' : '#2d7a3a';
+  const ball  = light ? 'rgba(255,255,255,0.7)' : '#2d7a3a';
+  const h = Math.round(width * 0.42);
+  return (
+    <svg width={width} height={h} viewBox="0 0 260 110" fill="none">
+      <line x1="22" y1="8" x2="22" y2="98" stroke={pole} strokeWidth="3" strokeLinecap="round"/>
+      <polygon points="22,8 54,22 22,36" fill={flag}/>
+      <circle cx="22" cy="102" r="5.5" fill={ball}/>
+      <text x="66" y="68" fontFamily="'Oswald', sans-serif" fontSize="42" fontWeight="700"
+        textLength="186" lengthAdjust="spacingAndGlyphs">
+        <tspan fill={dark}>Pocket</tspan><tspan fill={green}>Par</tspan>
+      </text>
+      <text x="68" y="88" fontFamily="'Inter', sans-serif" fontSize="10" fontWeight="500"
+        fill={muted} letterSpacing="3">AI CADDY</text>
+    </svg>
+  );
+}
+
+// ── Splash Screen ─────────────────────────────────────────
+function SplashScreen({ onEnter }) {
+  return (
+    <div style={{
+      minHeight: '100vh', display: 'flex', flexDirection: 'column',
+      alignItems: 'center', justifyContent: 'center',
+      background: 'linear-gradient(160deg, #0a2e14 0%, #1a5c2a 60%, #145222 100%)',
+      padding: '40px 20px', position: 'relative'
+    }}>
+      <div style={{ marginBottom: 32 }}><LogoMark width={240} light={true} /></div>
+      <button onClick={onEnter} style={{
+        background: 'white', color: '#1a5c2a', border: 'none',
+        borderRadius: 50, padding: '16px 48px', fontFamily: 'var(--font-display)',
+        fontSize: 16, fontWeight: 700, letterSpacing: 2
+      }}>GET STARTED</button>
+      <div style={{ position: 'absolute', bottom: 24, fontSize: 11,
+        color: 'rgba(255,255,255,0.2)', letterSpacing: 1 }}>VERSION 0.1 — PROTOTYPE</div>
+    </div>
+  );
+}
+
+// ── Feed Tab ──────────────────────────────────────────────
+function FeedTab() {
+  return (
+    <div style={{ textAlign: 'center', padding: '60px 20px', color: 'rgba(30,90,45,0.3)' }}>
+      <div style={{ fontSize: 48, marginBottom: 16 }}>👥</div>
+      <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700,
+        letterSpacing: 2, marginBottom: 8, color: 'var(--text-main)' }}>COMING SOON</div>
+      <div style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6 }}>
+        Share rounds with friends,<br />compare scores and compete.
+      </div>
+    </div>
+  );
+}
+
+// ── App Root ──────────────────────────────────────────────
+function App() {
+  const [screen, setScreen] = useState(localStorage.getItem('pp_screen') || 'splash');
+  const [activeTab, setActiveTab] = useState(localStorage.getItem('pp_tab') || 'caddy');
+
+  useEffect(() => { localStorage.setItem('pp_screen', screen); }, [screen]);
+  useEffect(() => { localStorage.setItem('pp_tab', activeTab); }, [activeTab]);
+
+  const renderTab = () => {
+    switch (activeTab) {
+      case 'feed':    return <FeedTab />;
+      case 'round':   return <RoundTab />;
+      case 'caddy':   return <CaddyTab />;
+      case 'history': return <HistoryTab />;
+      case 'profile': return <ProfileTab />;
+      default:        return <CaddyTab />;
+    }
+  };
+
+  if (screen === 'splash') return (
+    <div style={{ width: '100%', maxWidth: 414 }}>
+      <SplashScreen onEnter={() => setScreen('app')} />
+    </div>
+  );
+
+  return (
+    <div style={{ width: '100%', maxWidth: 414, background: 'var(--app-bg)',
+      minHeight: '100vh', display: 'flex', flexDirection: 'column',
+      boxShadow: '0 10px 40px rgba(0,0,0,0.3)' }}>
+      <AppHeader onHome={() => setScreen('splash')} />
+      <div style={{ flex: 1, padding: '16px', paddingBottom: 96, overflowY: 'auto' }}>
+        {renderTab()}
+      </div>
+      <BottomNav active={activeTab} onChange={setActiveTab} />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
